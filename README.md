@@ -59,3 +59,7 @@ Testler: `.venv\Scripts\python -X utf8 asistan\test_konusma.py`
 - Yazıya çevirme: [ufakzeka-kulak](https://huggingface.co/ufakai/ufakzeka-kulak) (Apache 2.0)
 
 Modeller bu depoda bulunmaz, `model_indir.py` ile kaynağından indirilir.
+
+## Lisans
+
+Bu deponun kodu [MIT lisansıyla](LICENSE) paylaşılır. Ses modelleri kendi lisanslarına (Apache 2.0) bağlıdır.
