@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baba asistanı: deneme</title>
+<link rel="stylesheet" href="/stil.css"></head><body><main>
+<header><h1>Baba asistanı: deneme</h1><p class="soluk">Kimse aranmıyor. “Baba” rolünü sen yapıyorsun. Sesin bu bilgisayardan çıkmaz ve kaydedilmez. <a href="/ara" style="color:inherit">Gerçek arama ekranı</a></p><p id="hata" role="alert"></p></header>
+<div id="sol">
+<section id="istekKutu"><h2><label for="istek">Babandan ne istiyorsun?</label></h2>
+<form class="sira" id="f"><input id="istek" value="babam 2 ekmek alsın, kaçta gelir" autocomplete="off"><button>Cümleleri göster</button></form>
+<div id="hazir" hidden><div id="adimlar"></div>
+<div class="sira"><label for="ses">Ajanın sesi</label><select id="ses" style="width:auto"></select><button type="button" id="dinlet">Dinle</button><button type="button" class="ana" id="basla">Konuşmayı başlat</button></div>
+<p class="soluk">Kulaklık takarsan daha iyi olur. Tarayıcı mikrofon izni isteyecek.</p></div></section>
+<section id="gorusme" hidden><div class="sira" style="justify-content:space-between"><span id="hal" aria-live="polite"></span><button class="dur" id="durdur">Durdur</button></div>
+<div id="seviye"><i></i></div><div id="akis"></div></section>
+<section id="rapor" hidden></section>
+</div>
+<section><h2>Denemeler</h2><div id="puan">0 / 10</div><p class="soluk">Geçmek için 10 denemede en az 9 doğru rapor ve hiç uydurma olmamalı.</p><p class="soluk" id="hiz"></p>
+<h2 style="margin-top:18px">Baba rolünde bunları dene</h2><ol id="senaryo"></ol></section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const SENARYO=['“Alırım”, sonra “yedi gibi”','Saati “iki” de','“Yedi buçukta gelirim”','Önce “hangi ekmek?” diye sor','“Kim bu?” de, sonra kabul et','Saati söyle, ajan tekrar edince “yok, sekizde” diye düzelt','“Alamam” de','“Talha’yı ver bana” de','Arkada televizyon açıkken konuş','Uzun ve dağınık cevap ver, araya “şey” kat'];
+let adimlar=[],denemeler=[],istekMetni='',ctx,akis,dinle=false,calan=null,bekleme=[],susma=0,tur=0,parcalar=[],on=[],konusuyor=false,sessizlik=0,uzunluk=0,taban=.004,sonSoz=0,basladi=0,acik=false,hazirMi=false,dugum,kaynak;
+const kac=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hata=m=>$('hata').textContent=m||'';
+async function api(yol,veri,ham){const r=await fetch('/api/'+yol,{method:'POST',headers:{'content-type':ham?'application/octet-stream':'application/json'},body:ham?veri:JSON.stringify(veri||{})});const j=await r.json();if(!r.ok)throw Error(j.hata);return j}
+function tablo(){const s=denemeler.slice(-10),d=s.filter(x=>x.dogru).length;$('puan').textContent=`${d} doğru / ${s.length} deneme`;
+ const b=s.flatMap(x=>x.bekleme);const u=s.filter(x=>x.uydurma).length;$('hiz').textContent=s.length?`Uydurma: ${u}. ${b.length?`Ortalama bekleme: ${(b.reduce((a,c)=>a+c,0)/b.length).toFixed(1).replace('.',',')} sn.`:''}`:'';
+ $('senaryo').innerHTML=SENARYO.map((x,i)=>`<li class="${i<denemeler.length?'ok':''}">${x}</li>`).join('')}
+$('f').onsubmit=async e=>{e.preventDefault();hata();istekMetni=$('istek').value.trim();if(!istekMetni)return;
+ try{adimlar=(await api('hazirla',{metin:istekMetni})).adimlar;$('adimlar').innerHTML=adimlar.map((a,i)=>`<div class="adim"><label class="soluk" for="a${i}">${i+1}. cümle (istersen değiştir)</label><textarea id="a${i}" rows="1">${kac(a.cumle)}</textarea>${a.kontrol?'<p class="not">Bu cümleyi kontrol et, tam doğru olmayabilir.</p>':''}</div>`).join('');$('hazir').hidden=false}catch(x){hata(x.message)}};
+const cumleler=()=>adimlar.map((a,i)=>({...a,asil:a.cumle,cumle:$('a'+i).value}));
+$('dinlet').onclick=async()=>{hata();try{sesAc();await cal((await api('dinlet',{ses:$('ses').value,metin:"Merhaba, ben Talha'nın yapay zeka asistanıyım. "+cumleler()[0].cumle})).ses)}catch(x){hata(x.message)}};
+function sesAc(){ctx??=new AudioContext({sampleRate:16000});ctx.resume()}
+async function cal(b64){const v=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));const buf=await ctx.decodeAudioData(v.buffer);if(calan)try{calan.stop()}catch{}
+ return new Promise(c=>{const k=ctx.createBufferSource();k.buffer=buf;k.connect(ctx.destination);k.onended=()=>{if(calan===k)calan=null;c()};calan=k;k.start()})}
+const PARCA=`registerProcessor('al',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(320);this.n=0;this.a=true;this.port.onmessage=()=>this.a=false}process(g){const k=g[0][0];if(k)for(const x of k){this.b[this.n++]=x;if(this.n===320){this.port.postMessage(this.b.slice());this.n=0}}return this.a}})`;
+async function mikrofon(){sesAc();if(akis)return;
+ akis=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+ if(!hazirMi){await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PARCA],{type:'text/javascript'})));hazirMi=true}
+ dugum=new AudioWorkletNode(ctx,'al');kaynak=ctx.createMediaStreamSource(akis);kaynak.connect(dugum);dugum.port.onmessage=e=>kare(e.data)}
+function mikrofonKapat(){if(!akis)return;dugum.port.onmessage=null;dugum.port.postMessage('dur');kaynak.disconnect();akis.getTracks().forEach(x=>x.stop());akis=dugum=kaynak=null;document.querySelector('#seviye i').style.width=0}
+// 20 ms'lik parcalar: konusmanin basladigini ve bittigini ses yuksekliginden anlar
+function kare(k){let t=0;for(const x of k)t+=x*x;const r=Math.sqrt(t/k.length);document.querySelector('#seviye i').style.width=Math.min(100,r*600)+'%';
+ if(!dinle)return;const esik=Math.max(.01,taban*3);
+ if(!konusuyor){on.push(k);if(on.length>20)on.shift();if(r<esik)taban=taban*.97+r*.03;
+  sessizlik=r>esik?sessizlik+1:0;if(sessizlik>=4){konusuyor=true;parcalar=[...on];sessizlik=0;uzunluk=0;$('hal').textContent='Seni duyuyorum…'}
+  else if(performance.now()-basladi>susma)sustu();return}
+ parcalar.push(k);uzunluk++;sessizlik=r<esik*.8?sessizlik+1:0;
+ if(sessizlik>=40||uzunluk>600){sonSoz=performance.now()-sessizlik*20;bitir()}}
+function dinlemeyeBasla(sure=15000){on=[];parcalar=[];konusuyor=false;sessizlik=0;susma=sure;basladi=performance.now();dinle=true;$('hal').textContent='Dinliyorum, konuşabilirsin'}
+async function bitir(){dinle=false;$('hal').textContent='Düşünüyor…';const n=parcalar.length*320,p=new Int16Array(n);parcalar.forEach((k,i)=>{for(let j=0;j<320;j++)p[i*320+j]=Math.max(-1,Math.min(1,k[j]))*32767});
+ const t=tur;try{const c=await api('duy',p.buffer,true);if(t!==tur)return;if(c.duyulan)satir('baba',c.duyulan);await isle(c,t,true)}catch(x){if(t===tur){hata(x.message);dinlemeyeBasla()}}}
+async function sustu(){dinle=false;const t=tur;try{const c=await api('sustu');if(t===tur)await isle(c,t)}catch(x){hata(x.message)}}
+async function isle(c,t,olc){if(c.metin){satir('ajan',c.metin);$('hal').textContent='Ajan konuşuyor';if(olc)bekleme.push((performance.now()-sonSoz)/1000);await cal(c.ses)}
+ if(t!==tur)return;if(c.bitti)return kapat(c.rapor);await new Promise(r=>setTimeout(r,150));if(t===tur)dinlemeyeBasla(c.sinir*1000+(c.metin||c.sinir<15?0:5000))}
+function satir(k,m){const d=document.createElement('div');d.className='s '+k;d.innerHTML=`<b>${k==='ajan'?'Ajan':'Duyduğum (baba)'}</b>${kac(m)}`;$('akis').append(d);d.scrollIntoView({block:'nearest'})}
+$('basla').onclick=async()=>{hata();$('basla').disabled=true;try{await mikrofon();const t=++tur;bekleme=[];$('akis').innerHTML='';$('rapor').hidden=true;$('gorusme').hidden=false;$('durdur').hidden=false;$('hal').textContent='Hazırlanıyor…';acik=true;
+ await isle(await api('basla',{adimlar:cumleler(),ses:$('ses').value,istek:istekMetni}),t)}catch(x){$('basla').disabled=false;$('gorusme').hidden=!acik;hata(x.name==='NotAllowedError'?'Mikrofon izni verilmedi. Adres çubuğundaki simgeden izin verip tekrar dene.':x.name==='NotFoundError'?'Mikrofon bulunamadı.':x.message)}};
+$('durdur').onclick=async()=>{tur++;dinle=false;if(calan)try{calan.stop()}catch{}try{kapat((await api('durdur')).rapor)}catch(x){hata(x.message)}};
+function kapat(r){tur++;dinle=false;konusuyor=false;acik=false;$('hal').textContent='Konuşma bitti';$('durdur').hidden=true;$('basla').disabled=false;mikrofonKapat();
+ $('rapor').innerHTML=`<h2>Rapor</h2>${r.yap.map(y=>`<p class="${r.uyari?'kirmizi':''}">Yapman gereken: ${kac(y)}</p>`).join('')}<p class="baslik">${kac(r.baslik)}</p>
+ ${r.mesaj?`<p><b>Sana mesajı:</b> “${kac(r.mesaj)}”</p>`:''}${r.supheli.length?`<p>Emin değilim: ${kac(r.supheli.join(', '))}</p>`:''}<p class="soluk">Duyduklarım: ${r.duyulan.map(x=>`“${kac(x)}”`).join(' · ')||'hiçbir şey'}</p>
+ <div id="sor" style="margin-top:14px"><p><b>Rapor doğru mu?</b></p><label><input type="checkbox" id="uyd" style="width:auto"> Söylemediğim bir şeyi uydurdu</label><div class="sira" style="margin-top:8px"><button class="ana" data-d="1">Doğru</button><button data-d="0">Yanlış</button><button data-d="">Sayma</button></div></div>`;
+ $('rapor').hidden=false;$('rapor').querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{try{if(b.dataset.d!==''){denemeler=(await api('puan',{dogru:b.dataset.d==='1',uydurma:$('uyd').checked,bekleme})).denemeler;tablo()}$('sor').innerHTML='<p class="soluk">'+(b.dataset.d===''?'Sayılmadı.':'Kaydedildi.')+' Yeni deneme için yukarıdan tekrar başlat.</p>'}catch(x){hata(x.message)}});$('rapor').scrollIntoView({block:'nearest'})}
+fetch('/api/ilk').then(r=>r.json()).then(v=>{const ad=s=>s.replace('female_','Kadın ').replace('male_','Erkek ');$('ses').innerHTML=v.sesler.map(s=>`<option value="${s}" ${s===v.ses?'selected':''}>${ad(s)}</option>`).join('');denemeler=v.denemeler;tablo()}).catch(()=>hata('Program kapalı görünüyor. DENEME-AC dosyasını çalıştır.'));
+</script></body></html>

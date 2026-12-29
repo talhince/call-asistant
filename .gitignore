@@ -1,0 +1,19 @@
+# kisisel: oturum, numaralar, konusmalar
+whatsapp-profil/
+ayar.json
+denemeler.jsonl
+sohbet.jsonl
+oturum.json
+
+# planlama sohbeti ve notlari
+/plan/
+/PLAN.md
+/KURALLAR.md
+/SOHBETI-AC.bat
+/sohbet.mjs
+/sunucu.mjs
+/index.html
+
+.venv/
+modeller/
+__pycache__/

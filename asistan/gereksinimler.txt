@@ -1,0 +1,10 @@
+numpy==2.4.6
+onnxruntime==1.32.0
+sherpa-onnx==1.13.8
+soundfile==0.14.0
+clarvia-phonemizer @ git+https://huggingface.co/wite-tech/clarvia-phonemizer@25806e2315fbcf871056b510f7b6a3fb8e0d3f51
+PyAudioWPatch==0.2.12.9
+pycaw==20260927
+comtypes==1.5.1
+psutil==7.2.2
+playwright==1.66.1

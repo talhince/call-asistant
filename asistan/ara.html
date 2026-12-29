@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baba asistanı: arama</title><link rel="stylesheet" href="/stil.css"></head><body><main>
+<header><h1>Baba asistanı: arama</h1><p class="soluk">ARA’ya basınca ajan WhatsApp Web’i açar, arar, konuşur ve kapatır. Sen basmadan kimseyi aramaz. <a href="/" style="color:inherit">Deneme ekranı</a></p><p id="hata" role="alert"></p></header>
+<div id="sol">
+<section><h2><label for="istek">1. Ne istiyorsun?</label></h2>
+<form class="sira" id="f"><input id="istek" value="babam 2 ekmek alsın, kaçta gelir" autocomplete="off"><button>Cümleleri göster</button></form><div id="adimlar"></div></section>
+<section><h2>2. Hazırlık</h2>
+<label class="kutu" for="kime">Kimi arayacaksın?</label><select id="kime"><option value="arkadas">Haberi olan bir arkadaşımı (deneme)</option><option value="baba">Babamı</option></select>
+<label class="kutu" id="onayK" hidden><input type="checkbox" id="onay"> Babama anlattım: yapay zekayla konuşacak, sözleri yazıya çevrilecek. Kabul etti.</label>
+<label class="kutu" for="no">Telefon numarası (yalnızca bu bilgisayarda saklanır)</label><input id="no" type="tel" autocomplete="off" placeholder="0532 111 22 33" style="width:100%">
+<label class="kutu" for="cikis">Arama sesi nereden geliyor?</label><select id="cikis"></select>
+<p id="kabloD" style="margin-top:12px"></p><p id="sesD" class="soluk"></p>
+<div class="sira" style="margin-top:10px"><button id="kontrol">Hazır mı, kontrol et</button></div></section>
+<section><h2>3. Arama</h2>
+<label class="kutu"><input type="checkbox" id="duyur" checked> Ajanın sesini ben de duyayım</label>
+<div class="sira"><button class="ana buyuk" id="ara" disabled>ARA</button><button class="dur buyuk" id="durdur" hidden>DURDUR</button><button id="acti" hidden>Açtı, konuşmaya başla</button><button id="baglan">WhatsApp’ı bağla ve dene (aramaz)</button></div>
+<p class="soluk" id="neden">Önce cümleleri göster ve kontrolü yap.</p>
+<details id="elle" style="margin-top:14px"><summary>Elle ara (eski yol)</summary>
+<div class="sira"><button id="mikAl">Mikrofonu kabloya al</button><button id="mikGeri" hidden>Mikrofonumu geri ver</button></div><p class="soluk" id="mikNot"></p>
+<ol style="font-size:16px"><li>Aramadan önce “Mikrofonu kabloya al”a bas.</li><li><a id="wa" href="https://web.whatsapp.com/" target="_blank" rel="noreferrer" style="color:inherit">WhatsApp Web’i aç</a>, sohbete gir ve telefon simgesine bas.</li><li>“Alo” sesini duyunca KONUŞ’a bas.</li></ol>
+<p id="mik" aria-live="polite" style="margin:10px 0"></p>
+<div class="not" id="mikYol" hidden style="padding:8px 14px"><b>Düzeltmek için:</b><ol style="font-size:15px;margin:4px 0"><li>WhatsApp aramasını kapat, Discord açıksa sesten çık.</li><li>Yukarıdaki “Mikrofonu kabloya al”a bas.</li><li>WhatsApp sekmesini kapatıp yeniden aç ve ara. Buradaki yazı yeşile dönmeli.</li></ol></div>
+<div class="sira"><button id="konus" disabled>KONUŞ</button><button id="acmadi" disabled>Açmadı</button></div>
+<p class="soluk" id="nedenE"></p></details></section>
+<section id="gorusme" hidden><span id="hal" aria-live="polite"></span><div id="seviye"><i></i></div><div id="akis"></div></section>
+<section id="rapor" hidden></section></div>
+<section><h2>Unutma</h2><ul style="padding-left:18px;margin:0;font-size:14px"><li>Arama sırasında müzik, video ve Discord kapalı olsun. Ajan hoparlörden çıkan her sesi baba sanır.</li><li>Arama boyunca mikrofonun kabloya alınır, bitince kendiliğinden geri verilir. O sırada Discord’da sesin gitmez.</li><li>Açılan WhatsApp penceresini kapatırsan arama da kapanır.</li><li>Açmazsa ajan tekrar aramaz.</li><li>WhatsApp otomatik aramaya izin vermiyor. Az kullan, uyarı gelirse dur.</li></ul></section>
+</main><script>
+const $=i=>document.getElementById(i),kac=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),hata=m=>$('hata').textContent=m||'';
+let nolar={},oto=false,adimlar=[],hazir=false,kablo=false,yanlisMik=false,sayi=0,sorgu;
+async function api(yol,veri){const r=await fetch('/api/'+yol,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(veri||{})});const j=await r.json();if(!r.ok)throw Error(j.hata);return j}
+const cumleler=()=>adimlar.map((a,i)=>({...a,asil:a.cumle,cumle:$('a'+i).value}));
+const noTamam=()=>$('no').value.replace(/\D/g,'').length>=10;
+function ac(){const o=$('kime').value!=='baba'||$('onay').checked;const n=!adimlar.length?'Önce cümleleri göster.':!o?'Babanın onayı olmadan arama yapılmaz.':!hazir?($('kontrol').disabled?'Ses kablosu kontrol ediliyor…':'Önce “Hazır mı, kontrol et”e bas.'):'';
+ const m=n||(noTamam()?'':'Telefon numarasını yaz.'),e=n||(yanlisMik?'Tarayıcı kabloyu dinlemiyor, yukarıdaki kırmızı yazıya bak.':'');
+ $('neden').textContent=m;$('ara').disabled=!!m;$('baglan').disabled=!noTamam();$('nedenE').textContent=e;$('konus').disabled=!!e;$('acmadi').disabled=!adimlar.length;$('onayK').hidden=$('kime').value!=='baba'}
+$('f').onsubmit=e=>{e.preventDefault();cumleYap()};
+async function cumleYap(){hata();try{localStorage.istek=$('istek').value;adimlar=(await api('hazirla',{metin:$('istek').value})).adimlar;$('adimlar').innerHTML=adimlar.map((a,i)=>`<div class="adim"><label class="soluk" for="a${i}">${i+1}. cümle (istersen değiştir)</label><textarea id="a${i}" rows="1">${kac(a.cumle)}</textarea>${a.kontrol?'<p class="not">Bu cümleyi kontrol et, tam doğru olmayabilir.</p>':''}</div>`).join('');ac()}catch(x){hata(x.message)}}
+async function cihaz(){const c=await api('t/cihaz');kablo=c.kablo;nolar=c.no||nolar;if(!$('no').value)$('no').value=nolar[$('kime').value]||'';$('onay').checked=c.onay;const e=$('cikis').value;$('cikis').innerHTML=c.cikislar.map(x=>`<option ${x===(e||c.varsayilan_cikis)?'selected':''}>${kac(x)}</option>`).join('');
+ const u=/CABLE/.test(c.varsayilan_cikis)?' Windows ses çıkışı kabloya geçmiş. Görev çubuğundaki hoparlör simgesinden kulaklığını yeniden seç.':'';
+ $('kabloD').innerHTML=kablo?`<span class="tamam">Ses kablosu kurulu.</span>${u?`<p class="not">${u}</p>`:''}`:'<span class="kirmizi">Ses kablosu kurulu değil.</span> Kurmadan arama yapılamaz.';ac()}
+$('kontrol').onclick=async()=>{hata();hazir=false;$('kontrol').disabled=true;ac();$('sesD').className='soluk';$('sesD').textContent='Kontrol ediliyor…';try{await cihaz();
+ if(!kablo)$('sesD').textContent='';else{const k=await api('t/kablo');const s=await api('t/sessiz',{cikis:$('cikis').value});hazir=k.tamam;const iyi=hazir&&s.sessiz;
+ $('sesD').className=iyi?'tamam':'kirmizi';$('sesD').textContent=!k.tamam?'Kablodan ses geçmedi. Bilgisayarı yeniden başlatıp tekrar dene.':!s.sessiz?'Şu an başka bir ses çalıyor. Aramadan önce müziği veya videoyu kapat, yoksa ajan onu karşı taraf sanır.':'Hazır: ajanın sesi kablodan geçiyor, başka ses yok.'}}catch(x){$('sesD').textContent='';hata(x.message)}$('kontrol').disabled=false;ac()};
+$('kime').onchange=()=>{$('no').value=nolar[$('kime').value]||'';ac()};$('no').oninput=()=>{nolar[$('kime').value]=$('no').value;ac()};$('cikis').onchange=()=>$('kontrol').click();$('onay').onchange=async()=>{try{await api('t/onay',{onay:$('onay').checked})}catch(x){hata(x.message)}ac()};
+const istekVer=()=>({adimlar:cumleler(),kime:$('kime').value,no:$('no').value,cikis:$('cikis').value,duyur:$('duyur').checked});
+$('ara').onclick=async()=>{hata();$('ara').disabled=true;try{await api('t/ara',istekVer());baslat()}catch(x){hata(x.message);ac()}};
+$('baglan').onclick=async()=>{hata();$('baglan').disabled=true;try{await api('t/ara',{...istekVer(),adimlar:[],deneme:true});baslat()}catch(x){hata(x.message);ac()}};
+$('acti').onclick=async()=>{$('acti').hidden=true;try{await api('t/acti')}catch(x){hata(x.message)}};
+$('konus').onclick=async()=>{hata();$('konus').disabled=true;try{await api('t/konus',{adimlar:cumleler(),kime:$('kime').value,cikis:$('cikis').value,duyur:$('duyur').checked});baslat()}catch(x){hata(x.message);ac()}};
+function baslat(){sayi=0;$('akis').innerHTML='';$('rapor').hidden=true;$('gorusme').hidden=false;$('ara').hidden=$('baglan').hidden=$('elle').hidden=true;$('durdur').hidden=false;$('durdur').focus();sor()}
+$('durdur').onclick=async()=>{try{goster(await api('t/durdur'))}catch(x){hata(x.message)}};
+async function sor(){clearTimeout(sorgu);try{const d=await api('t/durum');goster(d);if(!d.rapor)sorgu=setTimeout(sor,250)}catch(x){hata('Programla bağlantı koptu. Aramayı WhatsApp’tan kapat.')}}
+function goster(d){if($('durdur').hidden)return;$('hal').textContent=d.hal;document.querySelector('#seviye i').style.width=Math.min(100,d.seviye*600)+'%';
+ for(;sayi<d.kayit.length;sayi++){const[k,m]=d.kayit[sayi],e=document.createElement('div');e.className='s '+k;e.innerHTML=`<b>${k==='ajan'?'Ajan':'Duyduğum'}</b>${kac(m)}`;$('akis').append(e);e.scrollIntoView({block:'nearest'})}
+ $('acti').hidden=!(d.suruyor&&d.hal==='Aranıyor');if(!d.rapor)return;const r=d.rapor;$('durdur').hidden=true;$('ara').hidden=$('baglan').hidden=$('elle').hidden=false;$('gorusme').hidden=!d.kayit.length;$('sesD').textContent='';if(r.uyari==='istemiyor'&&$('kime').value==='baba')$('onay').checked=false;ac();if(d.hata)hata(d.hata);if(!$('cikis').options.length)$('kontrol').click();
+ if(d.sonuc==='acmadi')return acmadiYaz();
+ if(d.sonuc==='deneme'){$('rapor').innerHTML='<h2>WhatsApp hazır</h2><p class="tamam">Sohbet açıldı, telefon simgesi bulundu. Kimse aranmadı.</p>';return $('rapor').hidden=false}
+ if(d.sonuc==='durdu'){$('rapor').innerHTML='<h2>Arama yapılmadı</h2><p>'+kac(d.aciklama||(d.hata?'Sebebi yukarıda yazıyor.':'Durduruldu.'))+'</p>';return $('rapor').hidden=false}
+ $('rapor').innerHTML=`${d.oto?'':'<p class="kirmizi">Şimdi aramayı WhatsApp’tan kapat.</p>'}<h2>Rapor</h2>${d.aciklama?`<p class="kirmizi">${kac(d.aciklama)}</p>`:''}${r.yap.map(y=>`<p class="${r.uyari?'kirmizi':''}">Yapman gereken: ${kac(y)}</p>`).join('')}<p class="baslik">${kac(r.baslik)}</p>${r.mesaj?`<p><b>Sana mesajı:</b> “${kac(r.mesaj)}”</p>`:''}${r.supheli.length?`<p>Emin değilim: ${kac(r.supheli.join(', '))}</p>`:''}<p class="soluk">Duyduklarım: ${r.duyulan.map(x=>`“${kac(x)}”`).join(' · ')||'hiçbir şey'}</p>`;$('rapor').hidden=false;$('rapor').scrollIntoView({block:'nearest'})}
+$('acmadi').onclick=()=>{hata();acmadiYaz()};
+async function acmadiYaz(){try{const m=(await api('t/mesaj',{adimlar:cumleler(),kime:$('kime').value})).mesaj;$('rapor').innerHTML=`<h2>Açmadı</h2><p>Ajan kendiliğinden tekrar aramaz. İstersen bir kez daha dene ya da bu mesajı kendin gönder:</p><textarea id="msj" rows="2">${kac(m)}</textarea><div class="sira" style="margin-top:8px"><button id="kopya">Kopyala</button></div>`;$('rapor').hidden=false;$('kopya').onclick=async()=>{try{await navigator.clipboard.writeText($('msj').value);$('kopya').textContent='Kopyalandı'}catch{$('msj').select()}}}catch(x){hata(x.message)}}
+for(const[id,yol]of[['mikAl','mikkablo'],['mikGeri','mikgeri']])$(id).onclick=async()=>{hata();try{await api('t/'+yol);await mikOku()}catch(x){hata(x.message)}};
+async function mikOku(){const d=await api('t/mikrofon');$('mikAl').hidden=d.hepsi;$('mikGeri').hidden=!d.kabloda;$('mikNot').textContent=d.hepsi?'Windows mikrofonun şu an kabloda: Discord gibi yerlerde sesin gitmez. İşin bitince geri ver.':'';return d}
+async function mikBak(){try{const a=(await mikOku()).adlar,k=a.some(x=>/^CABLE Output/.test(x)),b=a.filter(x=>!/^CABLE Output/.test(x));
+ yanlisMik=b.length>0&&!k;$('mikYol').hidden=!yanlisMik;ac();
+ $('mik').className=k?'tamam':b.length?'kirmizi':'soluk';
+ $('mik').textContent=k?'Tarayıcı kabloyu dinliyor: karşı taraf ajanı duyar.'+(b.length?' Başka bir sekme de mikrofonunu kullanıyor (Discord gibi). Onu kapat, yoksa oradaki sesleri ajan karşı taraf sanır.':''):b.length?`Tarayıcı kabloyu değil, “${b.join(', ')}” mikrofonunu dinliyor. Discord gibi bir sesli sohbet açıksa önce ondan çık. WhatsApp aramasındaysan aşağıdaki adımları izle.`:'Arama açılınca hangi mikrofonun dinlendiği burada yazacak.'}catch{}setTimeout(mikBak,1500)}
+mikBak();
+(async()=>{try{if(localStorage.istek)$('istek').value=localStorage.istek;await cumleYap();const d=await api('t/durum');
+ if(d.suruyor){hazir=true;baslat()}else $('kontrol').click()}catch(x){hata(x.message)}})();
+</script></body></html>
